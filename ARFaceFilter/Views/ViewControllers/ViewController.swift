@@ -76,7 +76,7 @@ class ViewController: UIViewController {
     
     lazy var glassCollections: UICollectionView = {
         let layout = UICollectionViewFlowLayout()
-        layout.minimumLineSpacing = .init(height: (0, 0))
+        layout.minimumLineSpacing = 0
         layout.scrollDirection = .horizontal
         
         let collectionView = UICollectionView(frame: .zero, collectionViewLayout: layout)
@@ -92,7 +92,7 @@ class ViewController: UIViewController {
     private func filterCollectionSetup() {
         cameraButton.setImage(UIImage(named: "cameraButton"), for: .normal)
         view.addSubview(cameraButton)
-        cameraButton.anchorView(bottom: view.bottomAnchor, paddingBottom: 30 * SCALE_HEIGHT, width: 75 * SCALE_HEIGHT, height: 75 * SCALE_HEIGHT)
+        cameraButton.anchorView(bottom: view.bottomAnchor, paddingBottom: 30, width: 75, height: 75)
         cameraButton.centerX(inView: view)
         
         cameraButton.addTarget(self, action: #selector(homeCameraOptionsTapped), for: .touchUpInside)
@@ -100,7 +100,7 @@ class ViewController: UIViewController {
         glassCollections.register(GlassCollectionViewCell.self, forCellWithReuseIdentifier: GlassCollectionViewCell.cellID)
         
         view.addSubview(glassCollections)
-        glassCollections.anchorView(left: view.leftAnchor, bottom: cameraButton.topAnchor, right: view.rightAnchor, paddingTop: 30, height: 100 * SCALE_HEIGHT)
+        glassCollections.anchorView(left: view.leftAnchor, bottom: cameraButton.topAnchor, right: view.rightAnchor, paddingTop: 30, height: 100)
         
         glassCollections.delegate = self
         glassCollections.dataSource = self

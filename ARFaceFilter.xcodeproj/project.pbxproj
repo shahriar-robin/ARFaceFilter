@@ -6,10 +6,6 @@
 	objectVersion = 77;
 	objects = {
 
-/* Begin PBXBuildFile section */
-		F8E8CC882EDCF45D004839C8 /* Gifu in Frameworks */ = {isa = PBXBuildFile; productRef = F8E8CC872EDCF45D004839C8 /* Gifu */; };
-/* End PBXBuildFile section */
-
 /* Begin PBXFileReference section */
 		F8F14B682E800BDB00231804 /* ARFaceFilter.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = ARFaceFilter.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
@@ -40,7 +36,6 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				F8E8CC882EDCF45D004839C8 /* Gifu in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -82,9 +77,6 @@
 				F81E96C12E858FF2008EF9C5 /* ARFaceFilter */,
 			);
 			name = ARFaceFilter;
-			packageProductDependencies = (
-				F8E8CC872EDCF45D004839C8 /* Gifu */,
-			);
 			productName = ARFaceFilter;
 			productReference = F8F14B682E800BDB00231804 /* ARFaceFilter.app */;
 			productType = "com.apple.product-type.application";
@@ -113,9 +105,6 @@
 			);
 			mainGroup = F8F14B5F2E800BDB00231804;
 			minimizedProjectReferenceProxies = 1;
-			packageReferences = (
-				F8E8CC862EDCF45C004839C8 /* XCRemoteSwiftPackageReference "Gifu" */,
-			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = F8F14B692E800BDB00231804 /* Products */;
 			projectDirPath = "";
@@ -357,24 +346,6 @@
 		};
 /* End XCConfigurationList section */
 
-/* Begin XCRemoteSwiftPackageReference section */
-		F8E8CC862EDCF45C004839C8 /* XCRemoteSwiftPackageReference "Gifu" */ = {
-			isa = XCRemoteSwiftPackageReference;
-			repositoryURL = "https://github.com/kaishin/Gifu.git";
-			requirement = {
-				kind = exactVersion;
-				version = 4.0.0;
-			};
-		};
-/* End XCRemoteSwiftPackageReference section */
-
-/* Begin XCSwiftPackageProductDependency section */
-		F8E8CC872EDCF45D004839C8 /* Gifu */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = F8E8CC862EDCF45C004839C8 /* XCRemoteSwiftPackageReference "Gifu" */;
-			productName = Gifu;
-		};
-/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = F8F14B602E800BDB00231804 /* Project object */;
 }

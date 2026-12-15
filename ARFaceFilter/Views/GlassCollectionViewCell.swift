@@ -9,7 +9,7 @@ class GlassCollectionViewCell: UICollectionViewCell {
     //MARK: - Initializers
     override init(frame: CGRect) {
         super.init(frame: frame)
-        self.layer.cornerRadius = .init(height: (27, 18))
+        self.layer.cornerRadius = 18
         self.backgroundColor = .white
         
         setup()
