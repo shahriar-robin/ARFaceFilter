@@ -8,48 +8,64 @@
 import UIKit
 import ARKit
 
-private let planeWidth: CGFloat = 0.13
-private let planHeight: CGFloat = 0.06
-private let nodeYPosition: Float = 0.022
-private let minPositionDistance: Float = 0.0025
-private let minScaling: CGFloat = 0.025
-private let cellIdentifier = "GlassesCollectionViewCell"
-private let glassesCount = 4
-private let animationDuration: TimeInterval = 0.25
-private let cornerRadius: CGFloat = 10
+private let filterItemSize: CGFloat = 90
+private let filterItemSpacing: CGFloat = 10
+private let filterStripHeight: CGFloat = 100
+private let cameraButtonSize: CGFloat = 75
 
 class ViewController: UIViewController {
     //MARK: - Properties
-    var faceView = ARSCNView()
-    var statusLabel: UILabel = UILabel()
-    var assets = ["bunny1", "cat1", "glasses0", "glasses1", "glasses2", "glasses3", "bunny1"]
-    
-    private lazy var glassesPlane: SCNPlane = {
-        SCNPlane(width: planeWidth, height: planHeight)
-    }()
-    private let glassNode = SCNNode()
-    
-    private var scaling: CGFloat = 1
-    
-    let cameraButton = UIButton()
+    private let faceView = ARSCNView()
+    private let statusLabel = UILabel()
+    private let cameraButton = UIButton()
 
+    private let filters = FaceFilter.all
+    private var selectedFilterIndex = 0
+
+    /// Sits at the front of the face mesh. It is created once and moved to each
+    /// new face node, so the chosen filter survives losing and finding the face.
+    private let faceFrontNode = SCNNode()
+    /// Carries the plane with the current filter image.
+    private let filterNode = SCNNode()
+
+    private lazy var filterCollection: UICollectionView = {
+        let layout = UICollectionViewFlowLayout()
+        layout.scrollDirection = .horizontal
+        layout.itemSize = CGSize(width: filterItemSize, height: filterItemSize)
+        layout.minimumLineSpacing = filterItemSpacing
+        let verticalInset = (filterStripHeight - filterItemSize) / 2
+        layout.sectionInset = UIEdgeInsets(top: verticalInset, left: filterItemSpacing,
+                                           bottom: verticalInset, right: filterItemSpacing)
+
+        let collectionView = UICollectionView(frame: .zero, collectionViewLayout: layout)
+        collectionView.backgroundColor = .systemGreen
+        collectionView.showsHorizontalScrollIndicator = false
+        collectionView.showsVerticalScrollIndicator = false
+        return collectionView
+    }()
+
+    //MARK: - Lifecycle
     override func viewDidLoad() {
         super.viewDidLoad()
-        faceView.delegate = self
+        view.backgroundColor = .black
+
         guard ARFaceTrackingConfiguration.isSupported else {
-            statusLabel.text = "ARFaceTrackingConfiguration is not supported"
+            showUnsupportedMessage()
             return
         }
-        // Do any additional setup after loading the view.
+
+        faceView.delegate = self
+        faceFrontNode.addChildNode(filterNode)
         viewSetup()
+        applyFilter(at: selectedFilterIndex)
     }
-    
+
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
-        let configuration = ARFaceTrackingConfiguration()
-        faceView.session.run(configuration)
+        guard ARFaceTrackingConfiguration.isSupported else { return }
+        faceView.session.run(ARFaceTrackingConfiguration())
     }
-    
+
     override func viewWillDisappear(_ animated: Bool) {
         super.viewWillDisappear(animated)
         faceView.session.pause()
@@ -58,122 +74,106 @@ class ViewController: UIViewController {
     //MARK: - View Setup
     private func viewSetup() {
         view.addSubview(faceView)
-        faceView.translatesAutoresizingMaskIntoConstraints = false
-        
-        faceView.topAnchor.constraint(equalTo: view.topAnchor).isActive = true
-        faceView.leftAnchor.constraint(equalTo: view.leftAnchor).isActive = true
-        faceView.bottomAnchor.constraint(equalTo: view.bottomAnchor).isActive = true
-        faceView.rightAnchor.constraint(equalTo: view.rightAnchor).isActive = true
-        
-        faceView.addSubview(statusLabel)
-        statusLabel.translatesAutoresizingMaskIntoConstraints = false
-        
-        statusLabel.centerXAnchor.constraint(equalTo: faceView.centerXAnchor).isActive = true
-        statusLabel.centerYAnchor.constraint(equalTo: faceView.centerYAnchor).isActive = true
-        
-        filterCollectionSetup()
-    }
-    
-    lazy var glassCollections: UICollectionView = {
-        let layout = UICollectionViewFlowLayout()
-        layout.minimumLineSpacing = 0
-        layout.scrollDirection = .horizontal
-        
-        let collectionView = UICollectionView(frame: .zero, collectionViewLayout: layout)
-        collectionView.backgroundColor = .systemGreen
-        collectionView.showsHorizontalScrollIndicator = false
-        collectionView.showsVerticalScrollIndicator = false
-        collectionView.isSpringLoaded = true
-        collectionView.bounces = true
-        collectionView.isScrollEnabled = true
-        return collectionView
-    }()
+        faceView.anchorView(top: view.topAnchor, left: view.leftAnchor,
+                            bottom: view.bottomAnchor, right: view.rightAnchor)
 
-    private func filterCollectionSetup() {
         cameraButton.setImage(UIImage(named: "cameraButton"), for: .normal)
-        view.addSubview(cameraButton)
-        cameraButton.anchorView(bottom: view.bottomAnchor, paddingBottom: 30, width: 75, height: 75)
-        cameraButton.centerX(inView: view)
-        
         cameraButton.addTarget(self, action: #selector(homeCameraOptionsTapped), for: .touchUpInside)
-        
-        glassCollections.register(GlassCollectionViewCell.self, forCellWithReuseIdentifier: GlassCollectionViewCell.cellID)
-        
-        view.addSubview(glassCollections)
-        glassCollections.anchorView(left: view.leftAnchor, bottom: cameraButton.topAnchor, right: view.rightAnchor, paddingTop: 30, height: 100)
-        
-        glassCollections.delegate = self
-        glassCollections.dataSource = self
+        view.addSubview(cameraButton)
+        cameraButton.anchorView(bottom: view.safeAreaLayoutGuide.bottomAnchor, paddingBottom: 20,
+                                width: cameraButtonSize, height: cameraButtonSize)
+        cameraButton.centerX(inView: view)
+
+        filterCollection.register(GlassCollectionViewCell.self,
+                                  forCellWithReuseIdentifier: GlassCollectionViewCell.cellID)
+        filterCollection.delegate = self
+        filterCollection.dataSource = self
+        view.addSubview(filterCollection)
+        filterCollection.anchorView(left: view.leftAnchor, bottom: cameraButton.topAnchor,
+                                    right: view.rightAnchor, paddingBottom: 16,
+                                    height: filterStripHeight)
+        filterCollection.selectItem(at: IndexPath(item: selectedFilterIndex, section: 0),
+                                    animated: false, scrollPosition: [])
     }
-    
-    private func updateGlasses(with index: Int) {
-        let imageName = "glasses\(index)"
-        glassesPlane.firstMaterial?.diffuse.contents = UIImage(named: imageName)
+
+    private func showUnsupportedMessage() {
+        statusLabel.text = "Face tracking isn't supported on this device."
+        statusLabel.textColor = .white
+        statusLabel.textAlignment = .center
+        statusLabel.numberOfLines = 0
+        view.addSubview(statusLabel)
+        statusLabel.anchorView(left: view.leftAnchor, right: view.rightAnchor,
+                               paddingLeft: 24, paddingRight: 24)
+        statusLabel.centerYAnchor.constraint(equalTo: view.centerYAnchor).isActive = true
     }
-    
+
+    //MARK: - Filters
+    private func applyFilter(at index: Int) {
+        let filter = filters[index]
+        guard let image = filter.image else {
+            assertionFailure("Missing image asset: \(filter.imageName)")
+            return
+        }
+        selectedFilterIndex = index
+
+        // Size the plane from the image's aspect ratio so the artwork isn't stretched.
+        let plane = SCNPlane(width: filter.width,
+                             height: filter.width * image.size.height / image.size.width)
+        plane.firstMaterial?.diffuse.contents = image
+        plane.firstMaterial?.isDoubleSided = true
+
+        filterNode.geometry = plane
+        filterNode.position = SCNVector3(0, filter.yOffset, filter.zOffset)
+    }
+
+    //MARK: - Actions
     @objc func homeCameraOptionsTapped() {
-        let vc = PreviewVC()
-//        self.present(vc, animated: true)
-//        
-//        let vc = InboxViewController(viewModel: InboxDefaultViewModel(inboxInfo: info))
-        self.navigationController?.pushViewController(vc, animated: true)
+        navigationController?.pushViewController(PreviewVC(), animated: true)
     }
 }
 
+//MARK: - ARSCNViewDelegate
 extension ViewController: ARSCNViewDelegate {
     func renderer(_ renderer: SCNSceneRenderer, nodeFor anchor: ARAnchor) -> SCNNode? {
-        guard let device = faceView.device else {
+        guard anchor is ARFaceAnchor,
+              let device = renderer.device,
+              let faceGeometry = ARSCNFaceGeometry(device: device) else {
             return nil
         }
-        
-        let faceGeometry = ARSCNFaceGeometry(device: device)
+
         let faceNode = SCNNode(geometry: faceGeometry)
         faceNode.geometry?.firstMaterial?.transparency = 0
-        glassesPlane.firstMaterial?.isDoubleSided = true
-        updateGlasses(with: 0)
-        
-        glassNode.position.z = faceNode.boundingBox.max.z * 3 / 4
-        glassNode.position.y = nodeYPosition
-        glassNode.geometry = glassesPlane
-        
-        faceNode.addChildNode(glassNode)
-        
-       
+
+        // Only move the shared node here. The filter itself is not reset, so the
+        // user's choice is kept when the face is lost and found again.
+        faceFrontNode.position = SCNVector3(0, 0, faceNode.boundingBox.max.z)
+        faceNode.addChildNode(faceFrontNode)
         return faceNode
     }
-    
+
     func renderer(_ renderer: SCNSceneRenderer, didUpdate node: SCNNode, for anchor: ARAnchor) {
-        guard let faceAnchor = anchor as? ARFaceAnchor, let faceGeometry = node.geometry as? ARSCNFaceGeometry else {
+        guard let faceAnchor = anchor as? ARFaceAnchor,
+              let faceGeometry = node.geometry as? ARSCNFaceGeometry else {
             return
         }
-        
         faceGeometry.update(from: faceAnchor.geometry)
     }
 }
 
-
+//MARK: - UICollectionViewDataSource, UICollectionViewDelegate
 extension ViewController: UICollectionViewDelegate, UICollectionViewDataSource {
     func collectionView(_ collectionView: UICollectionView, numberOfItemsInSection section: Int) -> Int {
-        return assets.count
+        filters.count
     }
-    
+
     func collectionView(_ collectionView: UICollectionView, cellForItemAt indexPath: IndexPath) -> UICollectionViewCell {
-        let cell = collectionView.dequeueReusableCell(withReuseIdentifier: GlassCollectionViewCell.cellID, for: indexPath) as! GlassCollectionViewCell
-        let imageName = "glasses\(indexPath.row)"
-        cell.glassFrame.image = UIImage(named: imageName)
+        let cell = collectionView.dequeueReusableCell(withReuseIdentifier: GlassCollectionViewCell.cellID,
+                                                      for: indexPath) as! GlassCollectionViewCell
+        cell.glassFrame.image = filters[indexPath.item].image
         return cell
     }
-    
-    func collectionView(_ collectionView: UICollectionView, layout collectionViewLayout: UICollectionViewLayout, sizeForItemAt indexPath: IndexPath) -> CGSize {
-        return CGSize(width: 100, height: 100)
-    }
-    
+
     func collectionView(_ collectionView: UICollectionView, didSelectItemAt indexPath: IndexPath) {
-        updateGlasses(with: indexPath.row)
-        
-        print("\(indexPath.row)")
+        applyFilter(at: indexPath.item)
     }
 }
-
-
-
