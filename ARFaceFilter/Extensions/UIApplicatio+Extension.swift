@@ -1,8 +1,8 @@
 //
 //  UIApplicatio+Extension.swift
-//  WalkiTalki-Redesign
+//  AR-Face Filter
 //
-//  Created by Appnap WS02 on 14/5/24.
+//  Created by Shahriar Robin on 21/9/25.
 //
 
 import UIKit
