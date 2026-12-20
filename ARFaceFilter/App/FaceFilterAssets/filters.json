@@ -1,0 +1,385 @@
+{
+  "schemaVersion": 1,
+  "units": "meters, ARKit face space: +x screen right on an unmirrored view, +y up, +z out of the face",
+  "blendShapeNotes": "mouthSmile = average of mouthSmileLeft and mouthSmileRight",
+  "filters": [
+    {
+      "id": "tiger",
+      "title": "Tiger",
+      "hint": "Open your mouth",
+      "mask": {
+        "texture": "masks/tiger_mask.png",
+        "opacity": 1.0
+      },
+      "parts": [
+        {
+          "texture": "parts/tiger_ear_left.png",
+          "widthM": 0.062,
+          "heightM": 0.062,
+          "positionM": [
+            -0.05,
+            0.083,
+            0.012
+          ],
+          "pivot": "bottom",
+          "rotationDeg": [
+            0,
+            0,
+            16
+          ],
+          "drivers": [
+            {
+              "blendShape": "browInnerUp",
+              "input": [
+                0.15,
+                0.7
+              ],
+              "property": "rotationZDeg",
+              "output": [
+                0,
+                12
+              ]
+            }
+          ]
+        },
+        {
+          "texture": "parts/tiger_ear_right.png",
+          "widthM": 0.062,
+          "heightM": 0.062,
+          "positionM": [
+            0.05,
+            0.083,
+            0.012
+          ],
+          "pivot": "bottom",
+          "rotationDeg": [
+            0,
+            0,
+            -16
+          ],
+          "drivers": [
+            {
+              "blendShape": "browInnerUp",
+              "input": [
+                0.15,
+                0.7
+              ],
+              "property": "rotationZDeg",
+              "output": [
+                0,
+                -12
+              ]
+            }
+          ]
+        },
+        {
+          "texture": "parts/whiskers_left.png",
+          "widthM": 0.072,
+          "heightM": 0.036,
+          "positionM": [
+            -0.022,
+            -0.024,
+            0.066
+          ],
+          "pivot": "right",
+          "rotationDeg": [
+            0,
+            0,
+            0
+          ],
+          "drivers": []
+        },
+        {
+          "texture": "parts/whiskers_right.png",
+          "widthM": 0.072,
+          "heightM": 0.036,
+          "positionM": [
+            0.022,
+            -0.024,
+            0.066
+          ],
+          "pivot": "left",
+          "rotationDeg": [
+            0,
+            0,
+            0
+          ],
+          "drivers": []
+        },
+        {
+          "texture": "parts/tongue.png",
+          "widthM": 0.03,
+          "heightM": 0.052,
+          "positionM": [
+            0,
+            -0.042,
+            0.06
+          ],
+          "pivot": "top",
+          "rotationDeg": [
+            0,
+            0,
+            0
+          ],
+          "drivers": [
+            {
+              "blendShape": "jawOpen",
+              "input": [
+                0.2,
+                0.6
+              ],
+              "property": "scaleY",
+              "output": [
+                0,
+                1
+              ]
+            },
+            {
+              "blendShape": "jawOpen",
+              "input": [
+                0.2,
+                0.25
+              ],
+              "property": "opacity",
+              "output": [
+                0,
+                1
+              ]
+            }
+          ]
+        }
+      ],
+      "thumbnail": "thumbnails/tiger.png"
+    },
+    {
+      "id": "dragon",
+      "title": "Dragon",
+      "hint": "Open your mouth to breathe fire",
+      "mask": {
+        "texture": "masks/dragon_mask.png",
+        "opacity": 1.0
+      },
+      "parts": [
+        {
+          "texture": "parts/horn_left.png",
+          "widthM": 0.045,
+          "heightM": 0.09,
+          "positionM": [
+            -0.046,
+            0.066,
+            0.03
+          ],
+          "pivot": "bottom",
+          "rotationDeg": [
+            0,
+            0,
+            0
+          ],
+          "drivers": []
+        },
+        {
+          "texture": "parts/horn_right.png",
+          "widthM": 0.045,
+          "heightM": 0.09,
+          "positionM": [
+            0.046,
+            0.066,
+            0.03
+          ],
+          "pivot": "bottom",
+          "rotationDeg": [
+            0,
+            0,
+            0
+          ],
+          "drivers": []
+        },
+        {
+          "texture": "parts/fire_breath.png",
+          "widthM": 0.085,
+          "heightM": 0.115,
+          "positionM": [
+            0,
+            -0.044,
+            0.064
+          ],
+          "pivot": "top",
+          "rotationDeg": [
+            0,
+            0,
+            0
+          ],
+          "drivers": [
+            {
+              "blendShape": "jawOpen",
+              "input": [
+                0.25,
+                0.7
+              ],
+              "property": "scaleY",
+              "output": [
+                0,
+                1
+              ]
+            },
+            {
+              "blendShape": "jawOpen",
+              "input": [
+                0.25,
+                0.3
+              ],
+              "property": "opacity",
+              "output": [
+                0,
+                1
+              ]
+            }
+          ]
+        }
+      ],
+      "thumbnail": "thumbnails/dragon.png"
+    },
+    {
+      "id": "sugar_skull",
+      "title": "Sugar Skull",
+      "hint": "Smile to make the crown bloom",
+      "mask": {
+        "texture": "masks/sugar_skull_mask.png",
+        "opacity": 1.0
+      },
+      "parts": [
+        {
+          "texture": "parts/flower_crown.png",
+          "widthM": 0.165,
+          "heightM": 0.0775,
+          "positionM": [
+            0,
+            0.09,
+            0.05
+          ],
+          "pivot": "center",
+          "rotationDeg": [
+            0,
+            0,
+            0
+          ],
+          "drivers": [
+            {
+              "blendShape": "mouthSmile",
+              "input": [
+                0.2,
+                0.7
+              ],
+              "property": "scaleUniform",
+              "output": [
+                1,
+                1.18
+              ]
+            }
+          ]
+        }
+      ],
+      "thumbnail": "thumbnails/sugar_skull.png"
+    },
+    {
+      "id": "neon",
+      "title": "Neon",
+      "hint": "Smile to power up",
+      "mask": {
+        "texture": "masks/neon_mask.png",
+        "opacity": 1.0,
+        "blendMode": "add",
+        "drivers": [
+          {
+            "blendShape": "mouthSmile",
+            "input": [
+              0.1,
+              0.7
+            ],
+            "property": "opacity",
+            "output": [
+              0.45,
+              1
+            ]
+          }
+        ]
+      },
+      "parts": [
+        {
+          "texture": "parts/neon_visor.png",
+          "widthM": 0.148,
+          "heightM": 0.0555,
+          "positionM": [
+            0,
+            0.027,
+            0.072
+          ],
+          "pivot": "center",
+          "rotationDeg": [
+            0,
+            0,
+            0
+          ],
+          "drivers": [
+            {
+              "blendShape": "browInnerUp",
+              "input": [
+                0.2,
+                0.7
+              ],
+              "property": "positionY",
+              "output": [
+                0,
+                0.035
+              ]
+            }
+          ]
+        }
+      ],
+      "thumbnail": "thumbnails/neon.png"
+    },
+    {
+      "id": "stardust",
+      "title": "Stardust",
+      "hint": "Raise your eyebrows",
+      "mask": {
+        "texture": "masks/stardust_mask.png",
+        "opacity": 0.9
+      },
+      "parts": [
+        {
+          "texture": "parts/star_halo.png",
+          "widthM": 0.15,
+          "heightM": 0.0586,
+          "positionM": [
+            0,
+            0.118,
+            0.0
+          ],
+          "pivot": "center",
+          "rotationDeg": [
+            0,
+            0,
+            0
+          ],
+          "drivers": [
+            {
+              "blendShape": "browInnerUp",
+              "input": [
+                0.15,
+                0.7
+              ],
+              "property": "positionY",
+              "output": [
+                0,
+                0.025
+              ]
+            }
+          ],
+          "occludedByFace": true
+        }
+      ],
+      "thumbnail": "thumbnails/stardust.png"
+    }
+  ]
+}

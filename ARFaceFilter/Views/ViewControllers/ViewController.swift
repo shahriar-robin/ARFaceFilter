@@ -27,8 +27,25 @@ class ViewController: UIViewController {
         SCNPlane(width: planeWidth, height: planeWidth)
     }()
     private let glassNode = SCNNode()
-    /// Currently selected filter, so a re-created face node keeps the user's choice.
+    /// Index into `items` of the selected filter.
     private var selectedIndex = 0
+
+    /// Draws the face filters and owns the face node. A `let` so the off-main
+    /// ARSCNViewDelegate callbacks can read it.
+    private let filterRenderer: SceneKitFilterRenderer? = {
+        guard let device = MTLCreateSystemDefaultDevice(), let store = try? FilterStore() else { return nil }
+        return SceneKitFilterRenderer(device: device, store: store)
+    }()
+
+    /// What the carousel shows: the glasses first, then the filters from filters.json.
+    private enum FilterItem {
+        case glasses(imageName: String)
+        case face(FaceFilter)
+    }
+
+    private lazy var items: [FilterItem] =
+        assets.map { FilterItem.glasses(imageName: $0) }
+        + (filterRenderer?.store.filters.map { FilterItem.face($0) } ?? [])
     
     private var scaling: CGFloat = 1
     
@@ -47,7 +64,8 @@ class ViewController: UIViewController {
         }
         // Do any additional setup after loading the view.
         viewSetup()
-        updateGlasses(with: selectedIndex)
+        faceNodeSetup()
+        selectItem(at: selectedIndex)
     }
     
     override func viewWillAppear(_ animated: Bool) {
@@ -114,9 +132,35 @@ class ViewController: UIViewController {
         glassCollections.dataSource = self
     }
     
-    private func updateGlasses(with index: Int) {
-        guard assets.indices.contains(index), let image = UIImage(named: assets[index]) else { return }
+    /// Builds the face node once, on the main thread, before the session starts.
+    private func faceNodeSetup() {
+        guard let faceNode = filterRenderer?.faceNode else {
+            statusLabel.text = "Face filters couldn't be loaded"
+            return
+        }
+        glassesPlane.firstMaterial?.isDoubleSided = true
+        glassNode.position.z = faceNode.boundingBox.max.z * 3 / 4
+        glassNode.position.y = nodeYPosition
+        glassNode.geometry = glassesPlane
+        faceNode.addChildNode(glassNode)
+    }
+
+    private func selectItem(at index: Int) {
+        guard items.indices.contains(index) else { return }
         selectedIndex = index
+        switch items[index] {
+        case .glasses(let imageName):
+            filterRenderer?.clear()
+            glassNode.isHidden = false
+            updateGlasses(named: imageName)
+        case .face(let filter):
+            glassNode.isHidden = true
+            filterRenderer?.apply(filter)
+        }
+    }
+
+    private func updateGlasses(named imageName: String) {
+        guard let image = UIImage(named: imageName) else { return }
         glassesPlane.firstMaterial?.diffuse.contents = image
         // Keep the width fixed and derive the height from the image's aspect ratio
         // so filters with different proportions aren't stretched.
@@ -134,45 +178,35 @@ class ViewController: UIViewController {
     }
 }
 
+// These callbacks run on SceneKit's render thread, so they only talk to the
+// renderer and never touch UIKit.
 extension ViewController: ARSCNViewDelegate {
-    func renderer(_ renderer: SCNSceneRenderer, nodeFor anchor: ARAnchor) -> SCNNode? {
-        guard let device = faceView.device else {
-            return nil
-        }
-        
-        let faceGeometry = ARSCNFaceGeometry(device: device)
-        let faceNode = SCNNode(geometry: faceGeometry)
-        faceNode.geometry?.firstMaterial?.transparency = 0
-        glassesPlane.firstMaterial?.isDoubleSided = true
-        
-        glassNode.position.z = faceNode.boundingBox.max.z * 3 / 4
-        glassNode.position.y = nodeYPosition
-        glassNode.geometry = glassesPlane
-        
-        faceNode.addChildNode(glassNode)
-        
-       
-        return faceNode
+    nonisolated func renderer(_ renderer: SCNSceneRenderer, nodeFor anchor: ARAnchor) -> SCNNode? {
+        guard anchor is ARFaceAnchor else { return nil }
+        return filterRenderer?.faceNode
     }
     
-    func renderer(_ renderer: SCNSceneRenderer, didUpdate node: SCNNode, for anchor: ARAnchor) {
-        guard let faceAnchor = anchor as? ARFaceAnchor, let faceGeometry = node.geometry as? ARSCNFaceGeometry else {
-            return
-        }
-        
-        faceGeometry.update(from: faceAnchor.geometry)
+    nonisolated func renderer(_ renderer: SCNSceneRenderer, didUpdate node: SCNNode, for anchor: ARAnchor) {
+        guard let faceAnchor = anchor as? ARFaceAnchor else { return }
+        filterRenderer?.update(with: faceAnchor)
     }
 }
 
 
 extension ViewController: UICollectionViewDelegate, UICollectionViewDataSource {
     func collectionView(_ collectionView: UICollectionView, numberOfItemsInSection section: Int) -> Int {
-        return assets.count
+        return items.count
     }
     
     func collectionView(_ collectionView: UICollectionView, cellForItemAt indexPath: IndexPath) -> UICollectionViewCell {
         let cell = collectionView.dequeueReusableCell(withReuseIdentifier: GlassCollectionViewCell.cellID, for: indexPath) as! GlassCollectionViewCell
-        cell.glassFrame.image = UIImage(named: assets[indexPath.row])
+        switch items[indexPath.row] {
+        case .glasses(let imageName):
+            cell.glassFrame.image = UIImage(named: imageName)
+        case .face(let filter):
+            let url = filterRenderer?.store.url(for: filter.thumbnail)
+            cell.glassFrame.image = url.flatMap { UIImage(contentsOfFile: $0.path(percentEncoded: false)) }
+        }
         return cell
     }
     
@@ -181,7 +215,7 @@ extension ViewController: UICollectionViewDelegate, UICollectionViewDataSource {
     }
     
     func collectionView(_ collectionView: UICollectionView, didSelectItemAt indexPath: IndexPath) {
-        updateGlasses(with: indexPath.row)
+        selectItem(at: indexPath.row)
         
         print("\(indexPath.row)")
     }
