@@ -9,7 +9,6 @@ import UIKit
 import ARKit
 
 private let planeWidth: CGFloat = 0.13
-private let planHeight: CGFloat = 0.06
 private let nodeYPosition: Float = 0.022
 private let minPositionDistance: Float = 0.0025
 private let minScaling: CGFloat = 0.025
@@ -22,12 +21,14 @@ class ViewController: UIViewController {
     //MARK: - Properties
     var faceView = ARSCNView()
     var statusLabel: UILabel = UILabel()
-    var assets = ["bunny1", "cat1", "glasses0", "glasses1", "glasses2", "glasses3", "bunny1"]
+    var assets = ["glasses0", "glasses1", "glasses2", "glasses3", "glasses4", "glasses5"]
     
     private lazy var glassesPlane: SCNPlane = {
-        SCNPlane(width: planeWidth, height: planHeight)
+        SCNPlane(width: planeWidth, height: planeWidth)
     }()
     private let glassNode = SCNNode()
+    /// Currently selected filter, so a re-created face node keeps the user's choice.
+    private var selectedIndex = 0
     
     private var scaling: CGFloat = 1
     
@@ -38,14 +39,21 @@ class ViewController: UIViewController {
         faceView.delegate = self
         guard ARFaceTrackingConfiguration.isSupported else {
             statusLabel.text = "ARFaceTrackingConfiguration is not supported"
+            view.addSubview(statusLabel)
+            statusLabel.translatesAutoresizingMaskIntoConstraints = false
+            statusLabel.centerXAnchor.constraint(equalTo: view.centerXAnchor).isActive = true
+            statusLabel.centerYAnchor.constraint(equalTo: view.centerYAnchor).isActive = true
             return
         }
         // Do any additional setup after loading the view.
         viewSetup()
+        updateGlasses(with: selectedIndex)
     }
     
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
+        // Running a face tracking session on unsupported hardware fails, so skip it.
+        guard ARFaceTrackingConfiguration.isSupported else { return }
         let configuration = ARFaceTrackingConfiguration()
         faceView.session.run(configuration)
     }
@@ -107,8 +115,14 @@ class ViewController: UIViewController {
     }
     
     private func updateGlasses(with index: Int) {
-        let imageName = "glasses\(index)"
-        glassesPlane.firstMaterial?.diffuse.contents = UIImage(named: imageName)
+        guard assets.indices.contains(index), let image = UIImage(named: assets[index]) else { return }
+        selectedIndex = index
+        glassesPlane.firstMaterial?.diffuse.contents = image
+        // Keep the width fixed and derive the height from the image's aspect ratio
+        // so filters with different proportions aren't stretched.
+        if image.size.width > 0 {
+            glassesPlane.height = planeWidth * image.size.height / image.size.width
+        }
     }
     
     @objc func homeCameraOptionsTapped() {
@@ -130,7 +144,6 @@ extension ViewController: ARSCNViewDelegate {
         let faceNode = SCNNode(geometry: faceGeometry)
         faceNode.geometry?.firstMaterial?.transparency = 0
         glassesPlane.firstMaterial?.isDoubleSided = true
-        updateGlasses(with: 0)
         
         glassNode.position.z = faceNode.boundingBox.max.z * 3 / 4
         glassNode.position.y = nodeYPosition
@@ -159,8 +172,7 @@ extension ViewController: UICollectionViewDelegate, UICollectionViewDataSource {
     
     func collectionView(_ collectionView: UICollectionView, cellForItemAt indexPath: IndexPath) -> UICollectionViewCell {
         let cell = collectionView.dequeueReusableCell(withReuseIdentifier: GlassCollectionViewCell.cellID, for: indexPath) as! GlassCollectionViewCell
-        let imageName = "glasses\(indexPath.row)"
-        cell.glassFrame.image = UIImage(named: imageName)
+        cell.glassFrame.image = UIImage(named: assets[indexPath.row])
         return cell
     }
     
