@@ -21,7 +21,7 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         let window = UIWindow(windowScene: windowScene)
 
         // TODO: Replace `RootViewController` with your actual initial VC class
-        let rootViewController = ViewController()
+        let rootViewController = CameraVC()
 
         let navigationController = UINavigationController(rootViewController: rootViewController)
 

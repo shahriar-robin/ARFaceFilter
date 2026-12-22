@@ -17,7 +17,7 @@ private let glassesCount = 4
 private let animationDuration: TimeInterval = 0.25
 private let cornerRadius: CGFloat = 10
 
-class ViewController: UIViewController {
+class CameraVC: UIViewController {
     //MARK: - Properties
     var faceView = ARSCNView()
     var statusLabel: UILabel = UILabel()
@@ -180,7 +180,7 @@ class ViewController: UIViewController {
 
 // These callbacks run on SceneKit's render thread, so they only talk to the
 // renderer and never touch UIKit.
-extension ViewController: ARSCNViewDelegate {
+extension CameraVC: ARSCNViewDelegate {
     nonisolated func renderer(_ renderer: SCNSceneRenderer, nodeFor anchor: ARAnchor) -> SCNNode? {
         guard anchor is ARFaceAnchor else { return nil }
         return filterRenderer?.faceNode
@@ -193,7 +193,7 @@ extension ViewController: ARSCNViewDelegate {
 }
 
 
-extension ViewController: UICollectionViewDelegate, UICollectionViewDataSource {
+extension CameraVC: UICollectionViewDelegate, UICollectionViewDataSource {
     func collectionView(_ collectionView: UICollectionView, numberOfItemsInSection section: Int) -> Int {
         return items.count
     }
